@@ -122,6 +122,7 @@ canvas{display:block;touch-action:none}
     <div class="row"><label><input type="checkbox" data-k="useHeader"> Erste Zeile ist Kopfzeile</label></div>
     <div class="row"><span>Zahlen in der Eingabe</span><select data-k="numIn"><option value="auto">automatisch erkennen</option><option value=",">deutsch (1.234,5)</option><option value=".">englisch (1,234.5)</option></select></div>
     <p class="hint">Unterstützt **fett**, *kursiv*, ~~durchgestrichen~~, `code`, &lt;br&gt;, &lt;sup&gt;/&lt;sub&gt; und Ausrichtung per :---:. Formeln in $…$, z. B. $R^2$, $\alpha = 0{,}05$, $\bar{x} \pm SD$, $m/s^2$, $H_2O$, $20^\circ C$. Auch CSV (Trennzeichen ; , oder Tabulator werden erkannt) und aus Excel kopierte Zellen funktionieren. Der Stil bleibt erhalten, wenn du eine neue Tabelle einfügst.</p>
+    <p class="hint">Die Tab-Taste fügt hier einen Tabulator ein, so lassen sich Daten wie in Excel spaltenweise eintippen. Zum Verlassen des Feldes erst Esc, dann Tab drücken.</p>
     <p class="hint">Zahlen wie 1.234,5 oder 1,234.5 werden je Spalte erkannt. Bei mehrdeutigen Werten wie 1.234 entscheidet die Mehrheit der Spalte; sonst hier fest einstellen.</p>
   </details>
 
@@ -1578,6 +1579,21 @@ $$('[data-k]').forEach(el => {
 });
 
 $('#md').addEventListener('input', () => { parseMd(); render(); });
+// Tab fügt im Eingabefeld einen Tabulator ein (Spaltentrenner wie in Excel). Esc und danach Tab verlässt das Feld wie gewohnt.
+(() => {
+  const md = $('#md'); let leave = false;
+  md.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { leave = true; return; }
+    if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || leave) { leave = false; return; }
+    e.preventDefault();
+    // insertText hält Strg+Z intakt; sonst direkt einsetzen
+    if (!document.execCommand('insertText', false, '\t')) {
+      md.setRangeText('\t', md.selectionStart, md.selectionEnd, 'end');
+      md.dispatchEvent(new Event('input'));
+    }
+  });
+  md.addEventListener('blur', () => { leave = false; });
+})();
 $('#tblSel').addEventListener('change', e => { tIdx = +e.target.value; T = freshT(); D = freshD(); buildDataPanel(); ensureView(); render(); });
 $('#btnOpen').onclick = () => $('#file').click();
 $('#file').onchange = e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; };
