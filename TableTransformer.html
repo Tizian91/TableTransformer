@@ -51,6 +51,18 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
 #cols{display:grid;grid-template-columns:auto 1fr 64px 92px;gap:4px 6px;align-items:center;margin:6px 0}
 #cols .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 #cols input{width:64px}
+.hint.warn{color:#b26a00}
+@media (prefers-color-scheme: dark){.hint.warn{color:#f0b35a}}
+.flt{border-left:3px solid var(--accent-soft);padding-left:6px;margin:4px 0}
+.flt .row{gap:4px}
+.flt .fc{flex:1 1 90px;min-width:70px}
+.flt .fo{flex:0 1 118px;width:118px;min-width:0}
+.flt .fv{flex:0 1 64px;width:64px;min-width:0}
+.flt .row:has(.fv[hidden]) .fo{flex:0 1 150px;width:150px}
+.pick{max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:5px;padding:2px 6px;margin:2px 0 6px}
+.pick label{display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roles{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;margin:6px 0}
+.roles .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stage{flex:1;display:flex;flex-direction:column;min-width:0}
 .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--border)}
 .toolbar .sep{width:1px;height:22px;background:var(--border);margin:0 4px}
@@ -90,7 +102,29 @@ canvas{display:block;touch-action:none}
       <span style="flex:1"></span>
     </div>
     <div class="row"><label><input type="checkbox" data-k="useHeader"> Erste Zeile ist Kopfzeile</label></div>
+    <div class="row"><span>Zahlen in der Eingabe</span><select data-k="numIn"><option value="auto">automatisch erkennen</option><option value=",">deutsch (1.234,5)</option><option value=".">englisch (1,234.5)</option></select></div>
     <p class="hint">Unterstützt **fett**, *kursiv*, ~~durchgestrichen~~, `code`, &lt;br&gt;, &lt;sup&gt;/&lt;sub&gt; und Ausrichtung per :---:. Formeln in $…$, z. B. $R^2$, $\alpha = 0{,}05$, $\bar{x} \pm SD$, $m/s^2$, $H_2O$, $20^\circ C$. Auch CSV (Trennzeichen ; , oder Tabulator werden erkannt) und aus Excel kopierte Zellen funktionieren. Der Stil bleibt erhalten, wenn du eine neue Tabelle einfügst.</p>
+    <p class="hint">Zahlen wie 1.234,5 oder 1,234.5 werden je Spalte erkannt. Bei mehrdeutigen Werten wie 1.234 entscheidet die Mehrheit der Spalte; sonst hier fest einstellen.</p>
+  </details>
+
+  <details open>
+    <summary>Filter</summary>
+    <div id="fltList"></div>
+    <div class="row"><button id="btnFltAdd">+ Bedingung</button><select id="fltOr"><option value="0">alle erfüllt (UND)</option><option value="1">mindestens eine (ODER)</option></select></div>
+    <div class="row"><label><input type="checkbox" id="dedupe"> Doppelte Zeilen entfernen</label></div>
+    <p class="hint">Filtert die Zeilen der Eingabe, bevor umgeformt, sortiert und exportiert wird. Zahlen werden als Zahlen verglichen (z. B. „größer als 1,5“), Text ohne Groß-/Kleinschreibung. „Werte auswählen…“ zeigt alle Werte der Spalte zum An- und Abhaken.</p>
+  </details>
+
+  <details open>
+    <summary>Umformen</summary>
+    <div class="row"><span>Form</span><select id="shMode">
+      <option value="none">unverändert</option>
+      <option value="long">Wide → Long (Spalten stapeln)</option>
+      <option value="wide">Long → Wide (auf Spalten verteilen)</option>
+      <option value="pivot">Pivot-Tabelle (zusammenfassen)</option>
+    </select></div>
+    <div id="shBody"></div>
+    <p id="shInfo" class="hint warn" hidden></p>
   </details>
 
   <details open>
@@ -103,7 +137,7 @@ canvas{display:block;touch-action:none}
     <div class="row"><label><input type="checkbox" data-k="prevOn"> Vorschau: nur die ersten</label><input type="number" data-k="prevN" min="1" max="1000" step="1"><span>Zeilen</span></div>
     <div class="hint">Sichtbare Spalten:</div>
     <div id="visCols" class="chk"></div>
-    <p class="hint">Der Eingabetext wird dabei nicht verändert. Die geänderte Tabelle bekommst du unter „Word, Markdown &amp; CSV“. Die Vorschau begrenzt nur die Anzeige, alle Exporte enthalten die ganze Tabelle.</p>
+    <p class="hint">Filter, Umformen und alles hier sind nur eine Ansicht: Der Eingabetext wird nicht verändert, alle Exporte verwenden die angezeigte Tabelle. Sortieren, Runden und Spalten beziehen sich auf die umgeformte Tabelle. Die Vorschau begrenzt nur die Anzeige, alle Exporte enthalten die ganze Tabelle.</p>
   </details>
 
   <details open>
@@ -232,11 +266,24 @@ canvas{display:block;touch-action:none}
     <p class="hint">„Für Word kopieren“, dann in Word Strg+V drücken: Du bekommst eine echte, bearbeitbare Tabelle mit Schrift, Breiten, Linien und Farben. Freihand-Zeichnungen gehen nur ins Bild mit. Beim Öffnen der .doc-Datei warnt Word eventuell wegen des Formats; einfach mit „Ja“ bestätigen.</p>
     <div class="btns"><button id="btnMdCopy">Markdown kopieren</button><button id="btnMdSave">Markdown speichern (.md)</button><button id="btnMdApply" title="Ersetzt den Text im Markdown-Feld">Ins Eingabefeld übernehmen</button></div>
     <p class="hint">Gibt die Tabelle sauber ausgerichtet als Markdown aus, inklusive Sortierung, Rundung, Spaltenauswahl und Ausrichtung.</p>
-    <div class="row"><span>CSV-Trennzeichen</span><select data-k="csvSep"><option value=";">Semikolon ; (Excel, deutsch)</option><option value=",">Komma ,</option><option value="tab">Tabulator</option></select></div>
+    <div class="hint" style="margin-top:10px;font-weight:600">CSV</div>
+    <div class="row"><span>Voreinstellung</span><select id="csvPreset" style="max-width:210px">
+      <option value="de">Excel (deutsch) &amp; PlotTransformer</option>
+      <option value="en">Excel (englisch)</option>
+      <option value="r">R / Python (pandas)</option>
+      <option value="custom" disabled>eigene Einstellungen</option>
+    </select></div>
+    <div class="row"><span>Trennzeichen</span><select data-k="csvSep"><option value=";">Semikolon ;</option><option value=",">Komma ,</option><option value="tab">Tabulator</option></select></div>
     <div class="row"><span>Dezimaltrennzeichen</span><select data-k="csvDec"><option value="keep">unverändert</option><option value=",">Komma (1,5)</option><option value=".">Punkt (1.5)</option></select></div>
+    <div class="row"><span>Tausendertrennzeichen</span><select data-k="csvTh"><option value="keep">unverändert</option><option value="none">keins (1234)</option><option value=".">Punkt (1.234)</option><option value=",">Komma (1,234)</option><option value="space">Leerzeichen (1 234)</option><option value="'">Apostroph (1'234)</option></select></div>
+    <div class="row"><span>Anführungszeichen</span><select data-k="csvQuote"><option value="auto">nur wenn nötig</option><option value="text">um jeden Text</option><option value="all">um jede Zelle</option></select></div>
+    <div class="row"><span>Zeilenende</span><select data-k="csvEol"><option value="crlf">Windows (CRLF)</option><option value="lf">Linux/macOS (LF)</option></select></div>
+    <div class="row"><label><input type="checkbox" data-k="csvHeader"> Kopfzeile mitexportieren</label></div>
+    <div class="row"><label><input type="checkbox" data-k="csvBom"> BOM in der Datei (damit Excel UTF-8 erkennt)</label></div>
     <div class="row"><label><input type="checkbox" data-k="csvPlain"> Formatierung entfernen (**fett**, $R^2$ → R²)</label></div>
+    <p id="csvWarn" class="hint warn" hidden></p>
     <div class="btns"><button id="btnCsvCopy">CSV kopieren</button><button id="btnCsvSave">CSV speichern (.csv)</button></div>
-    <p class="hint">CSV mit Sortierung, Rundung, Spaltenauswahl und Tausch von Zeilen und Spalten. Die Datei ist UTF-8 mit BOM, damit Excel Umlaute richtig liest. Mit „Tabulator“ lässt sich die kopierte Tabelle direkt in Excel einfügen.</p>
+    <p class="hint">CSV mit Filter, Umformen, Sortierung, Rundung, Spaltenauswahl und Tausch von Zeilen und Spalten. Die Datei ist UTF-8. Mit „Tabulator“ lässt sich die kopierte Tabelle direkt in Excel einfügen. Für PlotTransformer am besten ohne Tausendertrennzeichen exportieren, sonst ist z. B. 1.234 mehrdeutig.</p>
   </details>
 
   <details open>
@@ -310,9 +357,11 @@ const DEF = {
   noteText: '', noteSize: 9, noteItalic: false, noteAlign: 'left', noteGap: 4,
   wordCaption: true, exportScale: 3, fileName: 'tabelle', useHeader: true,
   texEnv: 'table', texFont: 'size', texBooktabs: true, texColors: true, texLabel: '',
-  prevOn: false, prevN: 15, csvSep: ';', csvDec: 'keep', csvPlain: true
+  prevOn: false, prevN: 15, numIn: 'auto',
+  csvSep: ';', csvDec: ',', csvTh: 'none', csvQuote: 'auto', csvEol: 'crlf', csvHeader: true, csvBom: true, csvPlain: true
 };
-const NON_STYLE = ['fileName', 'useHeader', 'capText', 'noteText', 'texLabel', 'prevOn', 'prevN', 'csvSep', 'csvDec', 'csvPlain'];
+const NON_STYLE = ['fileName', 'useHeader', 'capText', 'noteText', 'texLabel', 'prevOn', 'prevN', 'numIn',
+  'csvSep', 'csvDec', 'csvTh', 'csvQuote', 'csvEol', 'csvHeader', 'csvBom', 'csvPlain'];
 
 const LINE_SETS = {
   all:   { hTop: true, hHeader: true, hInner: true, hBottom: true, vOuter: true, vInner: true },
@@ -340,7 +389,12 @@ const SAMPLE = `| Material | Dichte (g/cm³) | E-Modul (GPa) | Bemerkung |
 
 const PLACEHOLDER = { header: ['(keine Tabelle gefunden)'], aligns: [null], rows: [], n: 1 };
 const freshT = () => ({ cw: {}, ca: {}, rh: [], edges: {} });
-const freshD = () => ({ hidden: [], sortCol: -1, sortDir: 1, transpose: false, decimals: -1 });
+// Datenansicht. Spalten der (umgeformten) Ansicht werden über Schlüssel angesprochen: 'c0', 'c1', … ohne Umformen, sonst 'k:Spaltenname'
+const freshShape = () => ({
+  mode: 'none', roles: { long: [], wide: [], pivot: [] }, fn: 'mean', pct: 'col', valsAs: 'cols',
+  totals: false, blankRep: false, sortLabels: false, varName: 'Variable', valName: 'Wert', dropEmpty: false
+});
+const freshD = () => ({ hid: {}, sortKey: '', sortDir: 1, transpose: false, decimals: -1, filters: [], filterOr: false, dedupe: false, shape: freshShape() });
 
 let S = { ...DEF };
 let tables = [], tIdx = 0;
@@ -633,52 +687,332 @@ function inlineHTML(str) {
   }).join('')).join('<br>');
 }
 
-/* ---------- Datenansicht: sortieren, runden, Spalten, transponieren ---------- */
-const NUM_RE = /^([-+−]?)(\d+)(?:([.,])(\d+))?(\s*[^\d\s.,].*)?$/;
-function numVal(s) {
+/* ---------- Zahlen erkennen: 1.234,5 / 1,234.5 / 1 234 / 1'234, Dezimaltrenner nach Mehrheit je Spalte (wie im PlotTransformer) ---------- */
+// Vorzeichen, Ziffern mit Trennzeichen, Exponent, danach optional eine Einheit („7,85 g“, „12 %“, „6,0 ± 2,0“).
+// Die Einheit darf nicht mit - / : beginnen, damit Datum und Uhrzeit (2024-01-05, 12:30) Text bleiben.
+const NUM_RE = /^([-+−]?)(\d(?:[\d.,'’  ]|\s(?=\d{3}(?!\d)))*)([eE][-+−]?\d+)?(\s*[^\d\s.,'’\-−–/:].*)?$/;
+const TH_RE = /[\s'’]/g;
+// Welcher Dezimaltrenner passt zu diesem Zahlkörper? ',' / '.' / 'int' / null (mehrdeutig wie 1.234)
+function decVote(body) {
+  const sp = /[\s'’]/.test(body), t = body.replace(TH_RE, '');
+  const c = t.includes(','), d = t.includes('.');
+  if (!c && !d) return 'int';
+  if (c && d) return t.lastIndexOf(',') > t.lastIndexOf('.') ? ',' : '.';
+  const sep = c ? ',' : '.', parts = t.split(sep);
+  if (parts.length > 2) return sep === ',' ? '.' : ',';
+  if (sp || parts[1].length !== 3 || parts[0] === '0' || parts[0].length > 3) return sep;
+  return null;
+}
+// Dezimaltrenner einer Spalte: Einstellung oder Mehrheit der eindeutigen Werte, sonst fb
+function voteDec(cells, fb) {
+  if (S.numIn === ',' || S.numIn === '.') return S.numIn;
+  let c = 0, d = 0;
+  for (const s of cells) {
+    const m = NUM_RE.exec(String(s).trim()); if (!m) continue;
+    const v = decVote(m[2]); if (v === ',') c++; else if (v === '.') d++;
+  }
+  return c > d ? ',' : d > c ? '.' : fb;
+}
+// Zelle als Zahl lesen; dec = Dezimaltrenner der Spalte. ip/fp: Ziffern vor/nach dem Komma, th: verwendetes Tausendertrennzeichen
+function numParse(s, dec) {
   const m = NUM_RE.exec(String(s).trim()); if (!m) return null;
-  const v = parseFloat(m[2] + '.' + (m[4] || '0'));
-  return { sign: m[1], v, n: (m[1] === '-' || m[1] === '−') ? -v : v, sep: m[3], suf: m[5] || '' };
+  const sp = /[\s'’]/.exec(m[2]);
+  let th = sp ? sp[0] : '', b = m[2].replace(TH_RE, '');
+  const other = dec === ',' ? '.' : ',', parts = b.split(dec);
+  if (parts.length > 2) return null;
+  let [ip, fp] = parts;
+  if (fp !== undefined && (fp === '' || fp.includes(other))) return null;
+  if (ip.includes(other)) {
+    if (th || !new RegExp(`^\\d{1,3}(\\${other}\\d{3})+$`).test(ip)) return null;
+    th = other; ip = ip.split(other).join('');
+  }
+  const exp = (m[3] || '').replace('−', '-');
+  const v = Number(ip + (fp !== undefined ? '.' + fp : '') + exp);
+  if (!isFinite(v)) return null;
+  const neg = m[1] === '-' || m[1] === '−';
+  return { n: neg ? -v : v, v, sign: m[1], neg, ip, fp: fp === undefined ? null : fp, exp, suf: m[4] || '', th };
 }
-function roundCell(s, d, defSep) {
-  const m = numVal(s); if (!m) return s;
-  let str = m.v.toFixed(d);
-  if ((m.sep || defSep) === ',') str = str.replace('.', ',');
-  return m.sign + str + m.suf;
+// Zahl mit Trennzeichen schreiben (ohne Vorzeichen)
+function fmtNum(x, d, dec, th) {
+  // Dezimal runden (7,85 → 7,9), nicht binär wie toFixed allein (7,85 → 7,8)
+  const a = Math.abs(x), s = String(a), r = s.includes('e') ? a : Number(Math.round(Number(s + 'e' + d)) + 'e-' + d);
+  let [i, f] = (isFinite(r) ? r : a).toFixed(d).split('.');
+  if (th) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, th);
+  return i + (f ? dec + f : '');
 }
-const detectSep = src => src.rows.some(r => r.some(c => /\d,\d/.test(c))) ? ',' : '.';
-function cmpCells(a, b) {
-  const na = numVal(a), nb = numVal(b);
+const fmtSigned = (x, d, dec) => { const s = fmtNum(x, d, dec, ''); return (x < 0 && /[1-9]/.test(s) ? '-' : '') + s; };
+function roundCell(s, d, dec) {
+  const m = numParse(s, dec); if (!m) return s;
+  const mant = m.exp ? Number(m.ip + (m.fp !== null ? '.' + m.fp : '')) : m.v;
+  return m.sign + fmtNum(mant, d, dec, m.th) + m.exp + m.suf;
+}
+function cmpCells(a, b, dec) {
+  const na = numParse(a, dec), nb = numParse(b, dec);
   if (na && nb) return na.n - nb.n;
   if (!a && b) return 1;
   if (a && !b) return -1;
   return strip(a).localeCompare(strip(b), 'de', { numeric: true, sensitivity: 'base' });
 }
 const srcTable = () => tables[tIdx] || PLACEHOLDER;
+const colName = (src, c) => (src.header && strip(src.header[c]).trim()) || `Spalte ${c + 1}`;
+const rawName = (src, c) => (src.header && src.header[c].trim()) || `Spalte ${c + 1}`;
+
+/* ---------- Filter ---------- */
+const FLT_OPS = [['has', 'enthält'], ['nhas', 'enthält nicht'], ['eq', 'ist gleich'], ['ne', 'ist nicht'],
+  ['gt', 'größer als'], ['ge', 'größer gleich'], ['lt', 'kleiner als'], ['le', 'kleiner gleich'],
+  ['empty', 'ist leer'], ['nempty', 'ist nicht leer'], ['pick', 'Werte auswählen…']];
+const FLT_NOVAL = ['empty', 'nempty', 'pick'];
+const fltActive = (f, n) => f.c >= 0 && f.c < n && (f.op === 'pick' ? f.x.length > 0 : FLT_NOVAL.includes(f.op) || String(f.v).trim() !== '');
+// Eingegebener Vergleichswert: eigenes Zahlenformat, wenn eindeutig (1,5 oder 1.5), sonst das der Spalte
+function parseLoose(s, fb) {
+  const m = NUM_RE.exec(String(s).trim()); if (!m) return null;
+  const v = decVote(m[2]);
+  return numParse(s, v === ',' || v === '.' ? v : fb);
+}
+function fltTest(f, cell, dec) {
+  const t = strip(cell).trim().toLowerCase(), q = strip(String(f.v)).trim().toLowerCase();
+  switch (f.op) {
+    case 'has': return t.includes(q);
+    case 'nhas': return !t.includes(q);
+    case 'empty': return t === '';
+    case 'nempty': return t !== '';
+    case 'pick': return !f.x.includes(cell);
+  }
+  const a = numParse(cell, dec), b = parseLoose(f.v, dec);
+  const cmp = a && b ? a.n - b.n : t === '' ? NaN : t.localeCompare(q, 'de', { numeric: true, sensitivity: 'base' });
+  switch (f.op) {
+    case 'eq': return cmp === 0;
+    case 'ne': return cmp !== 0;
+    case 'gt': return cmp > 0;
+    case 'ge': return cmp >= 0;
+    case 'lt': return cmp < 0;
+    case 'le': return cmp <= 0;
+  }
+  return true;
+}
+
+/* ---------- Umformen: Wide → Long, Long → Wide, Pivot ---------- */
+const FN = { count: 'Anzahl', sum: 'Summe', mean: 'Mittelwert', median: 'Median', min: 'Minimum', max: 'Maximum', sd: 'SD', msd: 'M ± SD', npct: 'n (%)' };
+const rolesOf = (P, n) => { const r = P.roles[P.mode] || []; return Array.from({ length: n }, (_, c) => r[c] || ''); };
+
+// Wide → Long (wie pandas melt): je Zeile und gestapelter Spalte eine neue Zeile
+function meltTable(src, rows, P) {
+  const roles = rolesOf(P, src.n), ids = [], vals = [];
+  roles.forEach((r, c) => { if (r === 'row') ids.push(c); else if (r === 'val') vals.push(c); });
+  if (!vals.length) return { err: 'Wähle mindestens eine Spalte zum Stapeln.' };
+  const out = [];
+  for (const r of rows) for (const v of vals) {
+    if (P.dropEmpty && !r[v].trim()) continue;
+    out.push([...ids.map(c => r[c]), rawName(src, v), r[v]]);
+  }
+  return {
+    header: [...ids.map(c => rawName(src, c)), P.varName.trim() || 'Variable', P.valName.trim() || 'Wert'],
+    aligns: [...ids.map(c => src.aligns[c] || null), null, src.aligns[vals[0]] || null],
+    rows: out
+  };
+}
+
+// Long → Wide (Funktion „erster Wert“) und Pivot-Tabelle mit Zusammenfassung
+// sdec: Dezimaltrenner je Eingabespalte, tdec: der ganzen Tabelle, odec: für berechnete Zahlen
+function pivotTable(src, rows, P, sdec, tdec, odec) {
+  const wide = P.mode === 'wide', fn = wide ? 'first' : (FN[P.fn] ? P.fn : 'mean');
+  const R = [], C = [], VV = [];
+  rolesOf(P, src.n).forEach((r, c) => { if (r === 'row') R.push(c); else if (r === 'col') C.push(c); else if (r === 'val') VV.push(c); });
+  if (wide && !C.length) return { err: 'Wähle eine Spalte, aus der die neuen Spaltennamen kommen.' };
+  if (wide && !VV.length) return { err: 'Wähle eine Spalte mit den Werten.' };
+  if (!VV.length && fn !== 'count' && fn !== 'npct') return { err: `Für „${FN[fn]}“ brauchst du eine Spalte mit Werten.` };
+  if (!R.length && !C.length && !VV.length) return { err: 'Wähle Spalten für Zeilen, Spalten oder Werte.' };
+  const cat = fn === 'npct' && VV.length > 0;          // n (%) mit Wertespalte: deren Ausprägungen zählen
+  const multi = VV.length > 1;
+  const vRow = multi && (cat || P.valsAs === 'rows');  // mehrere Wertespalten untereinander …
+  const vCol = multi && !vRow;                         // … oder nebeneinander
+  const recs = [];
+  rows.forEach((r, ri) => {
+    const rk0 = R.map(c => r[c]), ck0 = C.map(c => r[c]);
+    if (!VV.length) { recs.push({ rk: rk0, ck: ck0, ri, cell: '', v: -1, vi: 0 }); return; }
+    VV.forEach((v, vi) => {
+      const cell = r[v];
+      if (cat && !cell.trim()) return;
+      recs.push({
+        rk: [...(vRow ? [rawName(src, v)] : []), ...rk0, ...(cat ? [cell] : [])],
+        ck: [...(vCol ? [rawName(src, v)] : []), ...ck0], ri, cell, v, vi
+      });
+    });
+  });
+  // Schlüssel in Reihenfolge des Auftretens, nach Wertespalte gruppiert, auf Wunsch sortiert
+  const rKeys = new Map(), cKeys = new Map(), cells = new Map(), byR = new Map(), byC = new Map();
+  const push = (m, k, rec) => { const a = m.get(k); if (a) a.push(rec); else m.set(k, [rec]); };
+  for (const rec of recs) {
+    const rs = JSON.stringify(rec.rk), cs = JSON.stringify(rec.ck);
+    if (!rKeys.has(rs)) rKeys.set(rs, { a: rec.rk, vi: vRow ? rec.vi : 0, i: rKeys.size });
+    if (!cKeys.has(cs)) cKeys.set(cs, { a: rec.ck, vi: vCol ? rec.vi : 0, i: cKeys.size });
+    push(cells, rs + '\u0001' + cs, rec); push(byR, rs, rec); push(byC, cs, rec);
+  }
+  if (cKeys.size > 300) return { err: `Das ergäbe ${cKeys.size} Spalten. Wähle für die Spalten eine Spalte mit weniger verschiedenen Werten.` };
+  const cmpKeys = (a, b) => { for (let i = 0; i < Math.min(a.length, b.length); i++) { const d = cmpCells(a[i], b[i], tdec); if (d) return d; } return 0; };
+  const ord = m => [...m.entries()].sort((x, y) => x[1].vi - y[1].vi || (P.sortLabels ? cmpKeys(x[1].a, y[1].a) : 0) || x[1].i - y[1].i);
+  const rOrd = ord(rKeys), cOrd = ord(cKeys);
+
+  // Zahlen und Nachkommastellen: „Zahlen runden“ oder automatisch nach den Eingabewerten
+  const fdIn = {}; let nonNum = 0;
+  for (const rec of recs) {
+    if (rec.v < 0 || fn === 'first' || fn === 'count' || fn === 'npct') continue;
+    const m = rec.cell.trim() ? numParse(rec.cell, sdec[rec.v]) : null;
+    rec.x = m ? m.n : null;
+    if (m) fdIn[rec.v] = Math.max(fdIn[rec.v] || 0, m.fp ? m.fp.length : 0); else if (rec.cell.trim()) nonNum++;
+  }
+  // Je Zelle stammen alle Werte aus derselben Wertespalte; deren Nachkommastellen bestimmen die Ausgabe
+  const dp = D.decimals >= 0 ? D.decimals : null, dPct = dp ?? 1;
+  let dSum = 0, dMean = 1;
+  const F = (x, d) => fmtSigned(x, d, odec);
+  const pctTxt = (k, den) => den ? `${k} (${fmtNum(100 * k / den, dPct, odec, '')}${odec === ',' ? ' %' : '%'})` : String(k);
+  function agg(list) {
+    if (!list || !list.length) return fn === 'count' ? '0' : '';
+    if (fn === 'first') { const r = list.find(r => r.cell.trim()); return r ? r.cell : ''; }
+    if (fn === 'count') return String(VV.length ? list.filter(r => r.cell.trim()).length : list.length);
+    const xs = list.map(r => r.x).filter(x => x != null);
+    if (!xs.length) return '';
+    const fd = fdIn[list[0].v] || 0;
+    dSum = dp ?? fd; dMean = dp ?? Math.min(fd + 1, 4);
+    const sum = xs.reduce((a, b) => a + b, 0), mean = sum / xs.length;
+    const sd = xs.length > 1 ? Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (xs.length - 1)) : null;
+    switch (fn) {
+      case 'sum': return F(sum, dSum);
+      case 'min': return F(xs.reduce((a, b) => Math.min(a, b)), dSum);
+      case 'max': return F(xs.reduce((a, b) => Math.max(a, b)), dSum);
+      case 'mean': return F(mean, dMean);
+      case 'median': { const s = xs.slice().sort((a, b) => a - b), h = s.length >> 1; return F(s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2, dMean); }
+      case 'sd': return sd == null ? '' : F(sd, dMean);
+      case 'msd': return sd == null ? F(mean, dMean) : `${F(mean, dMean)} ± ${F(sd, dMean)}`;
+    }
+    return '';
+  }
+  // n (%): Prozent bezogen auf die Gruppe = alle Zeilenschlüssel bis auf den letzten (die Ausprägung)
+  const pre = a => JSON.stringify(a.slice(0, -1));
+  const cnt = (rs, cs) => (cells.get(rs + '\u0001' + cs) || []).length;
+  const colDen = new Map(), rowDen = new Map(), allDen = new Map();
+  if (fn === 'npct') for (const [rs, rk] of rOrd) for (const [cs] of cOrd) {
+    const k = cnt(rs, cs), p = pre(rk.a);
+    colDen.set(p + cs, (colDen.get(p + cs) || 0) + k);
+    rowDen.set(rs, (rowDen.get(rs) || 0) + k);
+    allDen.set(p, (allDen.get(p) || 0) + k);
+  }
+  const npct = (rs, cs, rk) => {
+    const k = cnt(rs, cs), p = pre(rk.a);
+    return pctTxt(k, P.pct === 'row' ? rowDen.get(rs) : P.pct === 'all' ? allDen.get(p) : colDen.get(p + cs));
+  };
+  const cellOut = (rs, cs, rk) => fn === 'npct' ? npct(rs, cs, rk) : agg(cells.get(rs + '\u0001' + cs));
+
+  // Kopfzeile und Zeilen zusammensetzen
+  const rowHdr = [...(vRow ? ['Variable'] : []), ...R.map(c => rawName(src, c)), ...(cat ? [multi ? 'Ausprägung' : rawName(src, VV[0])] : [])];
+  const noRowDims = !rowHdr.length;
+  const oneHdr = VV.length === 1 && !cat ? (noRowDims ? rawName(src, VV[0]) : `${rawName(src, VV[0])} (${FN[fn]})`) : FN[fn];
+  const totCol = !wide && P.totals && !vCol && C.length > 0;
+  const totRow = !wide && P.totals && (fn === 'npct' || (!vRow && R.length > 0));
+  const header = [...(noRowDims ? [''] : rowHdr), ...cOrd.map(([, k]) => k.a.length ? k.a.join(' · ') : oneHdr), ...(totCol ? ['Gesamt'] : [])];
+  const out = rOrd.map(([rs, rk]) => {
+    const row = [...(noRowDims ? [FN[fn]] : rk.a), ...cOrd.map(([cs]) => cellOut(rs, cs, rk))];
+    if (totCol) row.push(fn === 'npct' ? pctTxt(rowDen.get(rs), P.pct === 'row' ? rowDen.get(rs) : allDen.get(pre(rk.a))) : agg(byR.get(rs)));
+    return row;
+  });
+  if (totRow) {
+    const lead = Math.max(1, rowHdr.length), lab = Array(lead).fill(''); lab[0] = fn === 'npct' ? 'n' : 'Gesamt';
+    const distinct = list => String(new Set((list || []).map(r => r.ri)).size);
+    out.push([...lab, ...cOrd.map(([cs]) => fn === 'npct' ? distinct(byC.get(cs)) : agg(byC.get(cs))),
+      ...(totCol ? [fn === 'npct' ? distinct(recs) : agg(recs)] : [])]);
+  }
+  // Gleiche Zeilenbeschriftungen nur einmal zeigen (für Ergebnistabellen)
+  if (P.blankRep && !wide) {
+    const lead = rowHdr.length - 1;
+    for (let i = out.length - 1; i > 0; i--) {
+      let k = 0; while (k < lead && out[i][k] === out[i - 1][k]) k++;
+      for (let c = 0; c < k; c++) out[i][c] = '';
+    }
+  }
+  const nLead = noRowDims ? 1 : rowHdr.length;
+  const leadAl = [...(vRow ? [null] : []), ...R.map(c => src.aligns[c] || null), ...(cat ? [src.aligns[VV[0]] || null] : [])];
+  const valAl = wide ? (src.aligns[VV[0]] || null) : 'center';
+  let info = '';
+  if (wide) {
+    let dup = 0; for (const list of cells.values()) if (list.length > 1) dup++;
+    if (dup) info = `${dup} Kombination${dup > 1 ? 'en kommen' : ' kommt'} mehrfach vor; gezeigt wird jeweils der erste Wert. Zum Zusammenfassen „Pivot-Tabelle“ wählen.`;
+  } else if (nonNum) info = `${nonNum} Wert${nonNum > 1 ? 'e sind' : ' ist'} keine Zahl und ${nonNum > 1 ? 'wurden' : 'wurde'} nicht mitgerechnet.`;
+  return {
+    header, rows: out, info,
+    aligns: [...(noRowDims ? [null] : leadAl), ...cOrd.map(() => valAl), ...(totCol ? [valAl] : [])],
+    noRound: header.map((_, c) => !wide && c >= nLead)
+  };
+}
+
+// Gefilterte und umgeformte Tabelle (zwischengespeichert, solange sich Eingabe und Einstellungen nicht ändern)
+let shapeCache = null;
+function shaped() {
+  const src = srcTable();
+  const key = JSON.stringify([S.numIn, D.filters, D.filterOr, D.dedupe, D.shape, D.decimals]);
+  if (shapeCache && shapeCache.src === src && shapeCache.key === key) return shapeCache.R;
+  const R = buildShaped(src);
+  shapeCache = { src, key, R };
+  return R;
+}
+function buildShaped(src) {
+  const n = src.n;
+  // Lesen: ohne eindeutige Werte gilt der Punkt (1.234 = 1,234). Berechnete Zahlen ohne Vorbild: deutsch mit Komma.
+  const all = src.rows.flat(), tdec = voteDec(all, '.'), odec = voteDec(all, ',');
+  const sdec = Array.from({ length: n }, (_, c) => voteDec(src.rows.map(r => r[c]), tdec));
+  let rows = src.rows;
+  const act = D.filters.filter(f => fltActive(f, n));
+  if (act.length) {
+    const ok = r => { const t = f => fltTest(f, r[f.c], sdec[f.c]); return D.filterOr ? act.some(t) : act.every(t); };
+    rows = rows.filter(ok);
+  }
+  if (D.dedupe) { const seen = new Set(); rows = rows.filter(r => { const k = JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }
+  const P = D.shape;
+  let out = P.mode === 'long' ? meltTable(src, rows, P) : (P.mode === 'wide' || P.mode === 'pivot') ? pivotTable(src, rows, P, sdec, tdec, odec) : null;
+  let info = '';
+  if (out && out.err) { info = out.err; out = null; }
+  if (out) {
+    info = out.info || '';
+    const seen = new Map();
+    out.keys = out.header.map(h => { const b = 'k:' + strip(h).trim(), k = seen.has(b) ? b + '#' + (seen.get(b) + 1) : b; seen.set(b, (seen.get(b) || 0) + 1); return k; });
+    out.n = out.header.length;
+    out.dec = out.keys.map((_, c) => voteDec(out.rows.map(r => r[c]), tdec));
+  } else {
+    out = { header: src.header, aligns: src.aligns, rows, n, keys: Array.from({ length: n }, (_, c) => 'c' + c), dec: sdec };
+  }
+  if (!out.noRound) out.noRound = out.keys.map(() => false);
+  return { ...out, info, srcTotal: src.rows.length, kept: rows.length };
+}
+
+/* ---------- Datenansicht: sortieren, runden, Spalten, transponieren ---------- */
 function viewTable(full) {
-  const src = srcTable(), n = src.n;
-  let rows = src.rows.map(r => r.slice());
-  if (D.sortCol >= 0 && D.sortCol < n) { const k = D.sortCol; rows.sort((a, b) => D.sortDir * cmpCells(a[k], b[k])); }
+  const R = shaped();
+  let rows = R.rows.map(r => r.slice());
+  const sc = R.keys.indexOf(D.sortKey);
+  if (sc >= 0) { const dec = R.dec[sc]; rows.sort((a, b) => D.sortDir * cmpCells(a[sc], b[sc], dec)); }
   // Vorschau: nur die ersten n Datenzeilen anzeigen (nach dem Sortieren, vor dem Tauschen)
   const total = rows.length;
   if (!full && S.prevOn) rows = rows.slice(0, Math.max(1, Math.round(S.prevN) || DEF.prevN));
   const shown = rows.length;
-  if (D.decimals >= 0) { const sep = detectSep(src); rows = rows.map(r => r.map(s => roundCell(s, D.decimals, sep))); }
-  let vis = []; for (let c = 0; c < n; c++) if (!D.hidden[c]) vis.push(c);
+  if (D.decimals >= 0) rows = rows.map(r => r.map((s, c) => R.noRound[c] ? s : roundCell(s, D.decimals, R.dec[c])));
+  let vis = []; for (let c = 0; c < R.n; c++) if (!D.hid[R.keys[c]]) vis.push(c);
   if (!vis.length) vis = [0];
-  let header = src.header ? vis.map(c => src.header[c]) : null;
-  let aligns = vis.map(c => src.aligns[c] || null);
+  let header = R.header ? vis.map(c => R.header[c]) : null;
+  let aligns = vis.map(c => R.aligns[c] || null);
+  const dec = vis.map(c => R.dec[c]);
   rows = rows.map(r => vis.map(c => r[c]));
-  let keys = vis.map(c => 'c' + c);
+  let keys = vis.map(c => R.keys[c]);
+  // Dezimaltrenner je Zelle (Index in [Kopfzeile, …Zeilen]); nach dem Tauschen gehört er zur Zeile
+  let decAt = (ri, ci) => dec[ci];
   if (D.transpose) {
     const all = header ? [header, ...rows] : rows;
     if (all.length) {
       const tr = vis.map((_, c) => all.map(r => r[c]));
       header = tr[0]; rows = tr.slice(1);
       aligns = all.map(() => null); keys = all.map((_, i) => 'r' + i);
+      decAt = ri => dec[ri];
     }
   }
-  return { header, aligns, rows, n: keys.length, keys, total, shown };
+  return { header, aligns, rows, n: keys.length, keys, total, shown, decAt, srcTotal: R.srcTotal, kept: R.kept, info: R.info };
 }
 
 /* ---------- Schrift & Messung ---------- */
@@ -970,13 +1304,15 @@ function renderNow() {
   updateColInputs();
   const mm = v => Math.round(v * 25.4 / 96);
   const es = +S.exportScale;
-  const cut = V.shown < V.total;
-  $('#status').classList.toggle('cut', cut);
+  const cut = V.shown < V.total, filtered = V.kept < V.srcTotal;
+  $('#status').classList.toggle('cut', cut || filtered);
   $('#status').textContent = (tables.length ? '' : 'Keine Tabelle gefunden · ') +
+    (filtered ? `Filter: ${V.kept} von ${V.srcTotal} Zeilen · ` : '') +
     (cut ? `Vorschau: erste ${V.shown} von ${V.total} Zeilen (Exporte enthalten alle) · ` : '') +
     `Tabelle ${Math.round(L.W)} × ${Math.round(L.H)} px (${mm(L.W)} × ${mm(L.H)} mm) · Bild ${G.cw} × ${G.ch} px (${mm(G.cw)} × ${mm(G.ch)} mm) · ` +
     `PNG ${Math.round(G.cw * es)} × ${Math.round(G.ch * es)} px bei ${Math.round(96 * es)} dpi · ${L.n} Spalten, ${L.R} Zeilen`;
   if ($('#texPrevBox').open) $('#texPrev').value = buildLatex();
+  syncCsvUI();
   saveSoon();
 }
 
@@ -1008,25 +1344,142 @@ function updateColInputs() {
   });
   $$('#cols [data-calign]').forEach(sel => sel.value = T.ca[V.keys[+sel.dataset.calign]] || 'md');
 }
-function buildDataPanel() {
-  const src = srcTable();
-  const names = Array.from({ length: src.n }, (_, c) => (src.header && strip(src.header[c])) || `Spalte ${c + 1}`);
-  $('#sortCol').innerHTML = '<option value="-1">nicht sortiert</option>' + names.map((nm, c) => `<option value="${c}">${esc(nm)}</option>`).join('');
-  $('#sortCol').value = D.sortCol; $('#sortDir').value = D.sortDir;
+// Bereiche, die sich auf die Spalten der Eingabe beziehen (Filter, Umformen)
+function buildDataPanel() { buildFilterPanel(); buildShapePanel(); }
+// Bereiche, die sich auf die umgeformte Tabelle beziehen (Sortieren, sichtbare Spalten)
+function buildViewPanel() {
+  const R = shaped();
+  const names = R.keys.map((_, c) => (R.header && strip(R.header[c]).trim()) || `Spalte ${c + 1}`);
+  $('#sortCol').innerHTML = '<option value="">nicht sortiert</option>' + names.map((nm, c) => `<option value="${esc(R.keys[c])}">${esc(nm)}</option>`).join('');
+  $('#sortCol').value = R.keys.includes(D.sortKey) ? D.sortKey : '';
+  $('#sortDir').value = D.sortDir;
   $('#decimals').value = D.decimals; $('#transpose').checked = D.transpose;
   const box = $('#visCols'); box.innerHTML = '';
   names.forEach((nm, c) => {
-    const lab = document.createElement('label'); lab.title = nm;
-    lab.innerHTML = `<input type="checkbox" ${D.hidden[c] ? '' : 'checked'}> ${esc(nm)}`;
-    lab.querySelector('input').onchange = e => { D.hidden[c] = !e.target.checked; ensureView(); render(); };
+    const k = R.keys[c], lab = document.createElement('label'); lab.title = nm;
+    lab.innerHTML = `<input type="checkbox" ${D.hid[k] ? '' : 'checked'}> ${esc(nm)}`;
+    lab.querySelector('input').onchange = e => { if (e.target.checked) delete D.hid[k]; else D.hid[k] = true; ensureView(); render(); };
     box.appendChild(lab);
   });
+  $('#shInfo').textContent = R.info; $('#shInfo').hidden = !R.info;
 }
-function ensureView() { V = viewTable(); buildColPanel(); }
-$('#sortCol').onchange = e => { D.sortCol = +e.target.value; ensureView(); render(); };
-$('#sortDir').onchange = e => { D.sortDir = +e.target.value; ensureView(); render(); };
-$('#decimals').onchange = e => { D.decimals = +e.target.value; ensureView(); render(); };
-$('#transpose').onchange = e => { D.transpose = e.target.checked; T.edges = {}; T.rh = []; ensureView(); render(); };
+function ensureView() { V = viewTable(); buildViewPanel(); buildColPanel(); }
+const applyD = () => { ensureView(); render(); };
+$('#sortCol').onchange = e => { D.sortKey = e.target.value; applyD(); };
+$('#sortDir').onchange = e => { D.sortDir = +e.target.value; applyD(); };
+$('#decimals').onchange = e => { D.decimals = +e.target.value; applyD(); };
+$('#transpose').onchange = e => { D.transpose = e.target.checked; T.edges = {}; T.rh = []; applyD(); };
+
+/* ---------- Filter-Bereich ---------- */
+const srcNames = () => { const src = srcTable(); return Array.from({ length: src.n }, (_, c) => colName(src, c)); };
+function buildFilterPanel() {
+  const box = $('#fltList'), names = srcNames(), src = srcTable();
+  box.innerHTML = '';
+  D.filters.forEach((f, i) => {
+    const el = document.createElement('div'); el.className = 'flt';
+    el.innerHTML = `<div class="row"><select class="fc" title="Spalte">${names.map((nm, c) => `<option value="${c}">${esc(nm)}</option>`).join('')}</select>` +
+      `<select class="fo">${FLT_OPS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>` +
+      `<input class="fv" placeholder="Wert"><button class="fx" title="Bedingung entfernen">✕</button></div>`;
+    const fc = el.querySelector('.fc'), fo = el.querySelector('.fo'), fv = el.querySelector('.fv');
+    fc.value = f.c; fo.value = f.op; fv.value = f.v; fv.hidden = FLT_NOVAL.includes(f.op);
+    fc.onchange = () => { f.c = +fc.value; f.x = []; buildFilterPanel(); applyD(); };
+    fo.onchange = () => { f.op = fo.value; buildFilterPanel(); applyD(); };
+    fv.oninput = () => { f.v = fv.value; applyD(); };
+    el.querySelector('.fx').onclick = () => { D.filters.splice(i, 1); buildFilterPanel(); applyD(); };
+    if (f.op === 'pick' && f.c < src.n) el.appendChild(pickBox(f, src));
+    box.appendChild(el);
+  });
+  $('#fltOr').value = D.filterOr ? '1' : '0';
+  $('#fltOr').hidden = D.filters.length < 2;
+  $('#dedupe').checked = D.dedupe;
+}
+// Werteliste einer Spalte zum An- und Abhaken; gespeichert werden die abgewählten Werte, neue Werte sind also dabei
+function pickBox(f, src) {
+  const MAX = 300, col = src.rows.map(r => r[f.c]), dec = voteDec(col, '.');
+  const vals = [...new Set(col)].sort((a, b) => cmpCells(a, b, dec));
+  const box = document.createElement('div'); box.className = 'pick';
+  box.innerHTML = '<div class="btns"><button data-all="1">alle</button><button data-all="0">keine</button></div>' +
+    vals.slice(0, MAX).map((v, j) => `<label title="${esc(strip(v))}"><input type="checkbox" data-j="${j}" ${f.x.includes(v) ? '' : 'checked'}> ${esc(strip(v)) || '<i>(leer)</i>'}</label>`).join('') +
+    (vals.length > MAX ? `<p class="hint">… und ${vals.length - MAX} weitere Werte. Für so viele Werte besser „enthält“ oder „größer als“ verwenden.</p>` : '');
+  box.querySelectorAll('[data-j]').forEach(cb => cb.onchange = () => {
+    const v = vals[+cb.dataset.j];
+    f.x = cb.checked ? f.x.filter(x => x !== v) : [...f.x, v];
+    applyD();
+  });
+  box.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
+    const all = b.dataset.all === '1';
+    f.x = all ? [] : vals.slice();
+    box.querySelectorAll('[data-j]').forEach(cb => cb.checked = all);
+    applyD();
+  });
+  return box;
+}
+$('#btnFltAdd').onclick = () => { D.filters.push({ c: 0, op: 'has', v: '', x: [] }); buildFilterPanel(); applyD(); const fv = $$('#fltList .fv').pop(); if (fv) fv.focus(); };
+$('#fltOr').onchange = e => { D.filterOr = e.target.value === '1'; applyD(); };
+$('#dedupe').onchange = e => { D.dedupe = e.target.checked; applyD(); };
+
+/* ---------- Umformen-Bereich ---------- */
+const FN_UI = [['count', 'Anzahl'], ['sum', 'Summe'], ['mean', 'Mittelwert'], ['median', 'Median'], ['min', 'Minimum'], ['max', 'Maximum'],
+  ['sd', 'Standardabweichung (SD)'], ['msd', 'Mittelwert ± SD'], ['npct', 'Anzahl und Prozent: n (%)']];
+const SH_ROLES = {
+  long: [['row', 'bleibt (ID)'], ['val', 'stapeln'], ['', 'weglassen']],
+  wide: [['row', 'Zeile (ID)'], ['col', 'neue Spaltennamen'], ['val', 'Werte'], ['', 'weglassen']],
+  pivot: [['row', 'Zeilen'], ['col', 'Spalten'], ['val', 'Werte'], ['', '–']]
+};
+const SH_HINT = {
+  long: 'Die gestapelten Spalten werden untereinander geschrieben: je Zeile und Spalte eine neue Zeile mit dem Spaltennamen unter „Variable“ und dem Inhalt unter „Wert“ (wie pandas melt). Im PlotTransformer z. B. „Variable“ als Farbe verwenden.',
+  wide: 'Gegenstück zu Wide → Long: Die Werte einer Spalte werden zu neuen Spalten (wie pandas pivot). Kommt eine Kombination mehrfach vor, wird der erste Wert gezeigt. Zum Zusammenfassen „Pivot-Tabelle“ wählen.',
+  pivot: 'Fasst die Werte je Kombination aus Zeilen und Spalten zusammen. SD ist die Standardabweichung der Stichprobe (n − 1). „n (%)“ zählt die Ausprägungen der Wertespalte(n), z. B. Geschlecht je Gruppe; ohne Wertespalte werden Zeilen gezählt. Nachkommastellen über „Zahlen runden“ (Bereich Daten), sonst automatisch.'
+};
+function defaultRoles(mode, n) {
+  const r = Array(n).fill('');
+  if (mode === 'long') { r.fill('val'); r[0] = 'row'; }
+  else if (mode === 'wide') { r.fill('row'); if (n >= 2) { r[n - 1] = 'val'; r[n - 2] = 'col'; } }
+  else r[0] = 'row';
+  return r;
+}
+function buildShapePanel() {
+  const P = D.shape, n = srcTable().n, names = srcNames(), body = $('#shBody');
+  $('#shMode').value = P.mode;
+  if (P.mode === 'none') { body.innerHTML = ''; return; }
+  const roles = rolesOf(P, n);
+  const multi = roles.filter(r => r === 'val').length > 1;
+  const sel = (k, opts) => `<select data-sh="${k}">${opts.map(([v, t]) => `<option value="${v}"${P[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const chk = (k, t) => `<div class="row"><label><input type="checkbox" data-sh="${k}"${P[k] ? ' checked' : ''}> ${t}</label></div>`;
+  let h = '<div class="roles">' + names.map((nm, c) =>
+    `<span class="nm" title="${esc(nm)}">${esc(nm)}</span><select data-role="${c}">${SH_ROLES[P.mode].map(([v, t]) => `<option value="${v}"${roles[c] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`).join('') + '</div>';
+  if (P.mode === 'long') {
+    h += `<div class="row"><span>Name der Variablenspalte</span><input data-sh="varName" style="width:110px"></div>` +
+      `<div class="row"><span>Name der Wertespalte</span><input data-sh="valName" style="width:110px"></div>` +
+      chk('dropEmpty', 'Leere Werte weglassen');
+  } else if (P.mode === 'pivot') {
+    h += `<div class="row"><span>Zusammenfassen mit</span>${sel('fn', FN_UI)}</div>`;
+    if (P.fn === 'npct') h += `<div class="row"><span>Prozent bezogen auf</span>${sel('pct', [['col', 'die Spalte'], ['row', 'die Zeile'], ['all', 'alle Spalten']])}</div>`;
+    else if (multi) h += `<div class="row"><span>Mehrere Wertespalten</span>${sel('valsAs', [['cols', 'nebeneinander'], ['rows', 'untereinander']])}</div>`;
+    h += chk('totals', 'Gesamt-Zeile und -Spalte') + chk('blankRep', 'Gleiche Zeilenbeschriftungen nur einmal zeigen') + chk('sortLabels', 'Beschriftungen sortieren (sonst Reihenfolge der Daten)');
+  } else h += chk('sortLabels', 'Neue Spalten und Zeilen sortieren (sonst Reihenfolge der Daten)');
+  h += `<p class="hint">${SH_HINT[P.mode]}</p>`;
+  body.innerHTML = h;
+  body.querySelectorAll('[data-role]').forEach(s => s.onchange = () => { const r = rolesOf(P, n); r[+s.dataset.role] = s.value; P.roles[P.mode] = r; onShape(true); });
+  body.querySelectorAll('[data-sh]').forEach(el => {
+    const k = el.dataset.sh;
+    if (el.type === 'checkbox') el.onchange = () => { P[k] = el.checked; onShape(false); };
+    else if (el.tagName === 'SELECT') el.onchange = () => { P[k] = el.value; onShape(true); };
+    else { el.value = P[k]; el.oninput = () => { P[k] = el.value; onShape(false); }; }
+  });
+}
+// Andere Spalten: Zeilenhöhen und Einzel-Linien passen nicht mehr. Breiten und Ausrichtung hängen am Spaltennamen und bleiben.
+function onShape(rebuild) { T.rh = []; T.edges = {}; if (rebuild) buildShapePanel(); applyD(); }
+$('#shMode').onchange = e => {
+  const P = D.shape, n = srcTable().n, m = e.target.value;
+  P.mode = m;
+  if (m !== 'none') {
+    const r = rolesOf(P, n), has = k => r.includes(k);
+    const ok = m === 'long' ? has('val') : m === 'wide' ? has('col') && has('val') : r.some(Boolean);
+    if (!ok) P.roles[m] = defaultRoles(m, n);
+  }
+  onShape(true);
+};
 
 /* ---------- Markdown-Eingabe ---------- */
 function parseMd() {
@@ -1522,19 +1975,52 @@ function plainText(s) {
     return ch.every(c => map[c]) ? ch.map(c => map[c]).join('') : (sg.v > 0 ? '^' : '_') + (ch.length > 1 ? `(${sg.t})` : sg.t);
   }).join('')).join(' ').replace(/[^\S\r\n]+/g, ' ').trim();
 }
-function buildCSV() {
-  const v = viewTable(true), sep = S.csvSep === 'tab' ? '\t' : S.csvSep;
-  const cell = s => {
-    s = S.csvPlain ? plainText(s) : s.replace(/\\\|/g, '|');
-    if (S.csvDec !== 'keep' && numVal(s)) s = s.replace(/^([-+−]?\d+)[.,](\d)/, `$1${S.csvDec}$2`).replace(/^−/, '-');
-    return /["\r\n]/.test(s) || s.includes(sep) || s !== s.trim() ? '"' + s.replace(/"/g, '""') + '"' : s;
-  };
-  return (v.header ? [v.header, ...v.rows] : v.rows).map(r => r.map(cell).join(sep)).join('\r\n');
+// Zahl für die CSV umschreiben: Dezimal- und Tausendertrennzeichen nach Einstellung, Minuszeichen als „-“
+function csvNum(s, dec) {
+  if (S.csvDec === 'keep' && S.csvTh === 'keep') return s;
+  const m = numParse(s, dec); if (!m) return s;
+  const od = S.csvDec === 'keep' ? dec : S.csvDec;
+  let th = S.csvTh === 'keep' ? m.th : S.csvTh === 'none' ? '' : S.csvTh === 'space' ? ' ' : S.csvTh;
+  if (th === od) th = '';
+  const ip = th ? m.ip.replace(/\B(?=(\d{3})+(?!\d))/g, th) : m.ip;
+  // Zweite Zahl in „6,0 ± 2,0“ oder „12 (40,0 %)“ ebenfalls umstellen
+  const suf = od !== dec && /^\s*[±(]/.test(m.suf) ? m.suf.replace(/(\d)[.,](\d)/g, `$1${od}$2`) : m.suf;
+  return (m.neg ? '-' : m.sign === '+' ? '+' : '') + ip + (m.fp !== null ? od + m.fp : '') + m.exp + suf;
 }
+const PURE_NUM_RE = /^[-+]?\d[\d.,' ]*([eE][-+]?\d+)?$/;
+function buildCSV() {
+  const v = viewTable(true), sep = S.csvSep === 'tab' ? '\t' : S.csvSep, eol = S.csvEol === 'lf' ? '\n' : '\r\n';
+  const cell = (s, dec) => {
+    s = S.csvPlain ? plainText(s) : s.replace(/\\\|/g, '|');
+    s = csvNum(s, dec);
+    const q = S.csvQuote === 'all' || /["\r\n]/.test(s) || s.includes(sep) || s !== s.trim() ||
+      (S.csvQuote === 'text' && s !== '' && !PURE_NUM_RE.test(s));
+    return q ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const all = v.header ? [v.header, ...v.rows] : v.rows, from = v.header && !S.csvHeader ? 1 : 0;
+  return all.slice(from).map((r, i) => r.map((s, c) => cell(s, v.decAt(i + from, c))).join(sep)).join(eol);
+}
+const CSV_PRESETS = {
+  de: { csvSep: ';', csvDec: ',', csvTh: 'none', csvQuote: 'auto', csvEol: 'crlf', csvHeader: true, csvBom: true, csvPlain: true },
+  en: { csvSep: ',', csvDec: '.', csvTh: 'none', csvQuote: 'auto', csvEol: 'crlf', csvHeader: true, csvBom: true, csvPlain: true },
+  r: { csvSep: ',', csvDec: '.', csvTh: 'none', csvQuote: 'auto', csvEol: 'lf', csvHeader: true, csvBom: false, csvPlain: true }
+};
+function syncCsvUI() {
+  const p = Object.keys(CSV_PRESETS).find(k => Object.entries(CSV_PRESETS[k]).every(([kk, val]) => S[kk] === val));
+  $('#csvPreset').value = p || 'custom';
+  const sep = S.csvSep === 'tab' ? '\t' : S.csvSep, th = S.csvTh === 'space' ? ' ' : S.csvTh, w = [];
+  if (th === S.csvDec) w.push('Tausender- und Dezimaltrennzeichen sind gleich, deshalb werden keine Tausendertrennzeichen gesetzt.');
+  if (sep === ',' && (S.csvDec !== '.' || th === ',')) w.push('Das Komma ist auch Trennzeichen: Zahlen mit Komma kommen in Anführungszeichen.');
+  $('#csvWarn').textContent = w.join(' '); $('#csvWarn').hidden = !w.length;
+}
+$('#csvPreset').onchange = e => { const p = CSV_PRESETS[e.target.value]; if (p) { Object.assign(S, p); syncUI(); render(); } };
 $('#btnCsvCopy').onclick = () => copyText(buildCSV(), 'CSV kopiert');
-$('#btnCsvSave').onclick = () => download(new Blob([String.fromCharCode(0xFEFF) + buildCSV() + '\r\n'], { type: 'text/csv;charset=utf-8' }), safeName() + '.csv');
+$('#btnCsvSave').onclick = () => {
+  const eol = S.csvEol === 'lf' ? '\n' : '\r\n';
+  download(new Blob([(S.csvBom ? '﻿' : '') + buildCSV() + eol], { type: 'text/csv;charset=utf-8' }), safeName() + '.csv');
+};
 $('#btnMdApply').onclick = () => {
-  if (!confirm('Den Text im Markdown-Feld durch die bearbeitete Tabelle ersetzen? Sortierung, Rundung und Spaltenauswahl werden dabei fest übernommen.')) return;
+  if (!confirm('Den Text im Markdown-Feld durch die bearbeitete Tabelle ersetzen? Filter, Umformen, Sortierung, Rundung und Spaltenauswahl werden dabei fest übernommen.')) return;
   renderNow();
   const keepCw = {}, keepCa = {};
   fullTable(() => V.keys.forEach((k, c) => { if (T.cw[k] != null) keepCw['c' + c] = T.cw[k]; if (T.ca[k]) keepCa['c' + c] = T.ca[k]; }));
@@ -1730,16 +2216,50 @@ function applyState(st) {
   S = { ...DEF }; T = freshT(); D = freshD(); strokes = []; hist = [];
   if (st && st.S) {
     Object.assign(S, sanitizeStyle(st.S));
-    NON_STYLE.forEach(k => { if (typeof st.S[k] === typeof DEF[k]) S[k] = st.S[k]; });
+    NON_STYLE.forEach(k => {
+      const opts = selectOptions(k);
+      if (typeof st.S[k] === typeof DEF[k] && (!opts || opts.includes(String(st.S[k])))) S[k] = st.S[k];
+    });
   }
   tIdx = (st && +st.tIdx) || 0;
   parseMd();
   if (st && st.srcN === srcTable().n) {
     if (st.T && st.T.cw) T = { ...freshT(), ...st.T };
-    if (st.D) D = { ...freshD(), ...st.D };
+    if (st.D) D = migrateD(st.D);
     buildDataPanel(); ensureView();
   }
   if (st && Array.isArray(st.strokes)) strokes = st.strokes;
+}
+// Datenansicht aus Browser-Speicher oder Projektdatei prüfen; ältere Fassungen (hidden[], sortCol) übernehmen
+function migrateD(d) {
+  const f = freshD(), o = { ...f };
+  if (!d || typeof d !== 'object') return o;
+  if (d.sortDir === -1) o.sortDir = -1;
+  if (Number.isInteger(d.decimals) && d.decimals >= -1 && d.decimals <= 4) o.decimals = d.decimals;
+  o.transpose = !!d.transpose; o.dedupe = !!d.dedupe; o.filterOr = !!d.filterOr;
+  if (d.hid && typeof d.hid === 'object') Object.keys(d.hid).forEach(k => { if (d.hid[k]) o.hid[k] = true; });
+  else if (Array.isArray(d.hidden)) d.hidden.forEach((h, i) => { if (h) o.hid['c' + i] = true; });
+  if (typeof d.sortKey === 'string') o.sortKey = d.sortKey;
+  else if (Number.isInteger(d.sortCol) && d.sortCol >= 0) o.sortKey = 'c' + d.sortCol;
+  if (Array.isArray(d.filters)) o.filters = d.filters.filter(x => x && typeof x === 'object').map(x => ({
+    c: Number.isInteger(x.c) && x.c >= 0 ? x.c : 0, op: FLT_OPS.some(([v]) => v === x.op) ? x.op : 'has',
+    v: typeof x.v === 'string' ? x.v : '', x: Array.isArray(x.x) ? x.x.map(String) : []
+  }));
+  const sh = d.shape;
+  if (sh && typeof sh === 'object') {
+    const p = f.shape;
+    if (['none', 'long', 'wide', 'pivot'].includes(sh.mode)) p.mode = sh.mode;
+    if (FN[sh.fn]) p.fn = sh.fn;
+    if (['col', 'row', 'all'].includes(sh.pct)) p.pct = sh.pct;
+    if (['cols', 'rows'].includes(sh.valsAs)) p.valsAs = sh.valsAs;
+    ['totals', 'blankRep', 'sortLabels', 'dropEmpty'].forEach(k => p[k] = !!sh[k]);
+    ['varName', 'valName'].forEach(k => { if (typeof sh[k] === 'string') p[k] = sh[k]; });
+    if (sh.roles && typeof sh.roles === 'object') ['long', 'wide', 'pivot'].forEach(m => {
+      if (Array.isArray(sh.roles[m])) p.roles[m] = sh.roles[m].map(r => ['row', 'col', 'val'].includes(r) ? r : '');
+    });
+    o.shape = p;
+  }
+  return o;
 }
 function restore() {
   let st = null; try { st = JSON.parse(localStorage.getItem(STORE)); } catch { }

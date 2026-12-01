@@ -12,7 +12,14 @@ Der Tabellen-Designer ist eine einzelne HTML-Datei ohne Abhängigkeiten. Er läu
 
 - **Eingabe:** Markdown-Tabellen, CSV (Trennzeichen `;`, `,` oder Tabulator werden erkannt), aus Excel kopierte Zellen, `.md`/`.csv`/`.tsv`/`.txt`-Dateien per Öffnen-Dialog oder Drag & Drop
 - **Formatierung und Formeln in Zellen:** `**fett**`, `*kursiv*`, `~~durchgestrichen~~`, `` `code` ``, `<br>`, `<sup>`/`<sub>`, HTML-Entities wie `&alpha;`. Einfache LaTeX-Formeln in `$…$` werden mit Hoch- und Tiefstellung dargestellt, z. B. `$R^2$`, `$\alpha = 0{,}05$`, `$\bar{x} \pm SD$`, `$m/s^2$`, `$\Delta T \leq 5\,K$`, `$20^\circ C$`. Unterstützt werden griechische Buchstaben, gängige Operatoren und Relationen, `\frac`, `\sqrt`, `\text`, `\bar`/`\hat`/`\vec`. Beim LaTeX-Export bleiben Formeln unverändert als `$…$` erhalten. Brüche erscheinen in einer Zeile als `a/b`. Ein Dollarzeichen als Text schreibt man als `\$`
+- **Zahlen:** deutsche und englische Schreibweise mit Tausendertrennzeichen (`1.234,5`, `1,234.5`, `1 234`, `1'234`) werden je Spalte erkannt. Bei mehrdeutigen Werten wie `1.234` entscheidet die Mehrheit der Spalte, oder das Format wird fest eingestellt
+- **Filter:** Bedingungen je Spalte (enthält, ist gleich, größer/kleiner als, leer …), mit UND oder ODER verknüpft, Werteliste zum An- und Abhaken, doppelte Zeilen entfernen
+- **Umformen:**
+  - *Wide → Long* (wie `pandas.melt`): ausgewählte Spalten untereinander stapeln, z. B. für den PlotTransformer
+  - *Long → Wide* (wie `pandas.pivot`): die Werte einer Spalte auf neue Spalten verteilen
+  - *Pivot-Tabelle:* je Kombination aus Zeilen und Spalten zusammenfassen mit Anzahl, Summe, Mittelwert, Median, Minimum, Maximum, Standardabweichung, **M ± SD** oder **n (%)** (Prozent je Spalte, Zeile oder gesamt), optional mit Gesamt-Zeile und -Spalte. Mehrere Wertespalten neben- oder untereinander, z. B. für eine „Tabelle 1“ mit Variablen als Zeilen und Gruppen als Spalten
 - **Daten:** sortieren, Zahlen runden, Zeilen und Spalten tauschen, Spalten ausblenden. Für große Tabellen lässt sich die Anzeige auf die ersten n Zeilen begrenzen (Vorschau); alle Exporte enthalten trotzdem die ganze Tabelle
+- Filter, Umformen und Daten sind nur eine Ansicht: Der Eingabetext bleibt unverändert, alle Exporte verwenden die angezeigte Tabelle, und die Einstellungen werden im Projekt gespeichert
 - **Projekte:** Tabelle, Stil, Datenansicht, Spaltenbreiten und Zeichnungen als `.tabelle`-Datei speichern und wieder öffnen (Strg+S, Strg+Umschalt+S, Strg+O). In Edge/Chrome speichert Strg+S direkt in dieselbe Datei
 - **Gestaltung:** Schrift, Ausrichtung, Spaltenbreiten und Zeilenhöhen, Linien, Farben, Zebrastreifen, Beschriftung und Fußnote
 - **Stile:** Vorlagen, eigene Stile im Browser oder in einem Ordner speichern, als JSON exportieren/importieren
@@ -20,7 +27,7 @@ Der Tabellen-Designer ist eine einzelne HTML-Datei ohne Abhängigkeiten. Er läu
   - als echte Tabelle für Word (Zwischenablage oder `.doc`)
   - als Bild (PNG kopieren/speichern, SVG, PDF über Drucken)
   - als LaTeX (`booktabs`, Farben) oder bereinigtes Markdown
-  - als CSV (Trennzeichen `;`/`,`/Tab, Dezimaltrennzeichen umstellbar, optional ohne Formatierung, UTF-8 mit BOM für Excel)
+  - als CSV mit Voreinstellungen für Excel (deutsch) & PlotTransformer, Excel (englisch) sowie R/Python. Einstellbar sind Trennzeichen (`;`/`,`/Tab), Dezimal- und Tausendertrennzeichen, Anführungszeichen (nur wenn nötig, um Text, um alles), Kopfzeile, Zeilenende (CRLF/LF), BOM und das Entfernen der Formatierung
 
 ## Als App installieren (Microsoft Edge)
 
