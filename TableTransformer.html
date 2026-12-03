@@ -344,7 +344,7 @@ canvas{display:block;touch-action:none}
     <button id="btnUndo" title="Strg+Z">↶ Rückgängig</button>
     <button id="btnClearStrokes">Zeichnungen löschen</button>
     <span class="sep"></span>
-    <label>Zoom <input type="range" id="zoom" min="25" max="400" value="150" style="width:110px"></label><span id="zoomLbl">150 %</span>
+    <label title="Strg+Mausrad zoomt die Vorschau">Zoom <input type="range" id="zoom" min="25" max="400" value="150" style="width:110px"></label><span id="zoomLbl">150 %</span>
   </div>
   <div id="view"><div id="wrap"><canvas id="cv"></canvas></div></div>
   <div id="status"></div>
@@ -1752,6 +1752,22 @@ function setMode(m) {
 }
 $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 $('#zoom').oninput = e => { zoom = e.target.value / 100; $('#zoomLbl').textContent = e.target.value + ' %'; render(); };
+// Strg+Mausrad (oder Touchpad-Zoomgeste) zoomt nur die Vorschau, nicht die ganze Seite; der Punkt unter dem Mauszeiger bleibt stehen.
+$('#view').addEventListener('wheel', e => {
+  if (!(e.ctrlKey || e.metaKey) || !G) return;
+  e.preventDefault();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  const z = Math.min(4, Math.max(0.25, zoom * Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.0015)));
+  if (z === zoom) return;
+  const view = $('#view'), p = toLocal(e);
+  zoom = z;
+  const pct = Math.round(z * 100);
+  $('#zoom').value = pct; $('#zoomLbl').textContent = pct + ' %';
+  renderNow();
+  const r = cv.getBoundingClientRect();
+  view.scrollLeft += r.left + (p.x + G.ox) * zoom - e.clientX;
+  view.scrollTop += r.top + (p.y + G.oy) * zoom - e.clientY;
+}, { passive: false });
 const pushHist = () => { hist.push(JSON.stringify({ s: strokes, e: T.edges })); if (hist.length > 100) hist.shift(); };
 function undo() { if (!hist.length) return; const h = JSON.parse(hist.pop()); strokes = h.s; T.edges = h.e; render(); }
 $('#btnUndo').onclick = undo;

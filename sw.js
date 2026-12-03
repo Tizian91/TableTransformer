@@ -1,7 +1,7 @@
 // Service Worker: hält die App offline verfügbar, sobald sie installiert ist.
 // Bei jeder Änderung an den Dateien VERSION erhöhen, damit alte Caches verworfen werden.
 'use strict';
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = 'tabellen-designer-' + VERSION;
 const FILES = [
   './',
